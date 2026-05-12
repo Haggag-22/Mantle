@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Mantle — Employee AI Protection",
+  "name": "Mantle",
   "version": "0.1.0",
-  "description": "Detect and prevent sensitive data leaks in AI tools. Enterprise-grade DLP for ChatGPT, Claude, Gemini, and Copilot.",
+  "description": "Detect and prevent sensitive data leaks in AI tools like ChatGPT, Claude, Gemini, and Copilot.",
   "permissions": [
     "activeTab",
     "storage",
