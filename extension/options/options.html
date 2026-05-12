@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mantle Settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <div class="logo">S</div>
+          <div>
+            <div class="brand-name">Mantle</div>
+            <div class="brand-sub">Employee AI Protection — Settings</div>
+          </div>
+        </div>
+      </header>
+
+      <section>
+        <h2>Organization</h2>
+        <p class="hint">
+          Paste the values from your security admin's onboarding email.
+          These bind this browser to your organization's Mantle tenant.
+        </p>
+        <label>
+          <span>Organization ID</span>
+          <input id="org-id" type="text" placeholder="org_xxxxxxxxxxxxxxxx" />
+        </label>
+        <label>
+          <span>Organization Name</span>
+          <input id="org-name" type="text" placeholder="Acme Corp" />
+        </label>
+        <label>
+          <span>Employee Token (JWT)</span>
+          <textarea id="user-token" rows="3" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
+        </label>
+      </section>
+
+      <section>
+        <h2>Endpoints</h2>
+        <p class="hint">
+          Override these only if you are running a self-hosted Mantle
+          deployment. Defaults connect to the Mantle managed service.
+        </p>
+        <label>
+          <span>API Base URL</span>
+          <input id="api-base-url" type="text" placeholder="https://api.mantle.dev" />
+        </label>
+        <label>
+          <span>Dashboard URL</span>
+          <input id="dashboard-url" type="text" placeholder="https://dashboard.mantle.dev" />
+        </label>
+      </section>
+
+      <section>
+        <h2>Detection Tiers</h2>
+        <label class="row">
+          <span>Tier 1 — Regex patterns (recommended)</span>
+          <input id="tier1" type="checkbox" />
+        </label>
+        <label class="row">
+          <span>Tier 2 — Local ML classifier</span>
+          <input id="tier2" type="checkbox" />
+        </label>
+        <label class="row">
+          <span>Tier 3 — Server-side LLM analysis</span>
+          <input id="tier3" type="checkbox" />
+        </label>
+        <label class="row">
+          <span>Allow employee override of warnings</span>
+          <input id="allow-override" type="checkbox" />
+        </label>
+      </section>
+
+      <section>
+        <h2>Privacy</h2>
+        <p class="hint">
+          Mantle never transmits raw sensitive content. Only SHA-256
+          hashes and redacted snippets ever leave this browser.
+        </p>
+        <label class="row">
+          <span>Anonymize my identity in dashboard reports</span>
+          <input id="anonymize" type="checkbox" />
+        </label>
+      </section>
+
+      <section>
+        <h2>Diagnostics</h2>
+        <label>
+          <span>Log level</span>
+          <select id="log-level">
+            <option value="silent">Silent</option>
+            <option value="error">Error</option>
+            <option value="warn">Warn (default)</option>
+            <option value="info">Info</option>
+            <option value="debug">Debug</option>
+          </select>
+        </label>
+      </section>
+
+      <footer>
+        <button id="save" type="button">Save settings</button>
+        <span id="save-status"></span>
+      </footer>
+    </main>
+
+    <script src="options.js"></script>
+  </body>
+</html>

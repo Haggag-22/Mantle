@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mantle</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="head">
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <div class="brand-name">Mantle</div>
+          <div class="brand-sub">Employee AI Protection</div>
+        </div>
+      </div>
+      <span id="status" class="status status-on">Active</span>
+    </header>
+
+    <section class="stats">
+      <div class="stat">
+        <div class="stat-value" id="stat-events">0</div>
+        <div class="stat-label">Events today</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-blocked">0</div>
+        <div class="stat-label">Blocked</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-redacted">0</div>
+        <div class="stat-label">Redacted</div>
+      </div>
+    </section>
+
+    <section class="org">
+      <div class="org-label">Organization</div>
+      <div class="org-name" id="org-name">Not configured</div>
+    </section>
+
+    <section class="toggles">
+      <label class="toggle">
+        <span>Detection</span>
+        <input type="checkbox" id="toggle-detection" checked />
+      </label>
+      <label class="toggle">
+        <span>Allow override</span>
+        <input type="checkbox" id="toggle-override" />
+      </label>
+    </section>
+
+    <footer class="foot">
+      <button id="open-dashboard" type="button">Open dashboard</button>
+      <button id="open-options" type="button" class="ghost">Settings</button>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

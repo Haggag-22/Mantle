@@ -1,0 +1,18 @@
+{
+  "name": "mantle-extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mantle Chrome extension - Employee AI Protection",
+  "scripts": {
+    "lint": "eslint . --ext .js",
+    "lint:fix": "eslint . --ext .js --fix",
+    "format": "prettier --write .",
+    "test": "node --test tests",
+    "build": "node scripts/build.js",
+    "package": "zip -r dist/mantle-extension.zip manifest.json background content models popup options assets utils -x '*.DS_Store' -x 'models/README.md' -x 'assets/icons/README.md'"
+  },
+  "devDependencies": {
+    "eslint": "^9.11.0",
+    "prettier": "^3.3.3"
+  }
+}
