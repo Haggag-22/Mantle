@@ -7,7 +7,15 @@ type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
 // Refresh the Supabase session on every navigation. Pattern follows the
 // Supabase SSR guide for Next.js App Router.
+//
+// Dev bypass: when NEXT_PUBLIC_DEV_BYPASS=1 we skip auth gating entirely so
+// the dashboard renders against the seeded Demo Org without anyone having
+// to sign up. Turn the flag off (or remove it) when you want real auth back.
 export async function updateSession(request: NextRequest) {
+  if (process.env.NEXT_PUBLIC_DEV_BYPASS === "1") {
+    return NextResponse.next({ request });
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(
