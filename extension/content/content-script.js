@@ -15,26 +15,30 @@
 
   const AI_TOOL_SELECTORS = {
     'chat.openai.com': {
-      inputSelector: '#prompt-textarea',
-      submitSelector: 'button[data-testid="send-button"]',
+      inputSelector: '#prompt-textarea, div#prompt-textarea[contenteditable="true"], textarea[data-id="root"]',
+      submitSelector:
+        'button[data-testid="send-button"], button[aria-label="Send message"], button[aria-label="Send prompt"], form button[type="submit"]',
       toolName: 'ChatGPT',
       vendor: 'OpenAI',
     },
     'chatgpt.com': {
-      inputSelector: '#prompt-textarea',
-      submitSelector: 'button[data-testid="send-button"]',
+      inputSelector: '#prompt-textarea, div#prompt-textarea[contenteditable="true"], textarea[data-id="root"]',
+      submitSelector:
+        'button[data-testid="send-button"], button[aria-label="Send message"], button[aria-label="Send prompt"], form button[type="submit"]',
       toolName: 'ChatGPT',
       vendor: 'OpenAI',
     },
     'claude.ai': {
       inputSelector: 'div[contenteditable="true"].ProseMirror, div[contenteditable="true"][role="textbox"]',
-      submitSelector: 'button[aria-label="Send message"], button[aria-label="Send Message"]',
+      submitSelector:
+        'button[aria-label="Send message"], button[aria-label="Send Message"], button[aria-label*="Send"], fieldset button[type="submit"]',
       toolName: 'Claude',
       vendor: 'Anthropic',
     },
     'gemini.google.com': {
       inputSelector: 'div[contenteditable="true"].ql-editor, rich-textarea div[contenteditable="true"]',
-      submitSelector: 'button[aria-label*="Send"], button[aria-label*="send message"]',
+      submitSelector:
+        'button[aria-label*="Send"], button[aria-label*="send message"], button.send-button, button[mat-icon-button][aria-label*="Send"]',
       toolName: 'Gemini',
       vendor: 'Google',
     },
@@ -237,6 +241,7 @@
     input.addEventListener(
       'paste',
       async (event) => {
+        if (!event.isTrusted) return;
         const text = (event.clipboardData && event.clipboardData.getData('text/plain')) || '';
         if (!text || text.length < 4) return;
 
@@ -256,8 +261,31 @@
     );
 
     input.addEventListener(
+      'drop',
+      async (event) => {
+        if (!event.isTrusted) return;
+        const text = (event.dataTransfer && event.dataTransfer.getData('text/plain')) || '';
+        if (!text || text.length < 4) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        const outcome = await handleSensitive(text, { tool: tool.toolName, url: location.href, source: 'drop' }, tool, {
+          sourceEvent: 'drop',
+        });
+
+        if (outcome.action === 'block') return;
+        const existing = getInputText(input);
+        const merged = existing && existing.length > 0 ? `${existing}${outcome.text}` : outcome.text;
+        setInputText(input, merged);
+      },
+      true,
+    );
+
+    input.addEventListener(
       'keydown',
       async (event) => {
+        if (!event.isTrusted) return;
         if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
         const text = getInputText(input).trim();
         if (!text || text.length < 4) return;
@@ -272,16 +300,96 @@
         if (outcome.action === 'block') return;
         if (outcome.action === 'redact' || outcome.action === 'override') {
           setInputText(input, outcome.text);
-          // Re-trigger Enter so the AI tool's own handler picks it up.
-          input.dispatchEvent(
-            new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }),
-          );
-          return;
+          triggerSubmit(input, tool);
         }
-        // Allow case is already let through above.
       },
       true,
     );
+  }
+
+  function wireSubmit(button, input, tool) {
+    if (!button || button.dataset.saiBound === '1') return;
+    button.dataset.saiBound = '1';
+
+    // Capture-phase on both pointerdown and click so we beat React's synthetic
+    // handlers and any custom mousedown-based submit logic the AI tool uses.
+    const intercept = async (event) => {
+      if (!event.isTrusted) return;
+      const text = getInputText(input).trim();
+      if (!text || text.length < 4) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+
+      // Only run the detector pipeline on click; pointerdown just gates the click.
+      if (event.type !== 'click') return;
+
+      const outcome = await handleSensitive(
+        text,
+        { tool: tool.toolName, url: location.href, source: 'submit_click' },
+        tool,
+        { sourceEvent: 'submit_click' },
+      );
+
+      if (outcome.action === 'block') return;
+      if (outcome.action === 'redact' || outcome.action === 'override') {
+        setInputText(input, outcome.text);
+        triggerSubmit(input, tool);
+      }
+    };
+
+    button.addEventListener('pointerdown', intercept, true);
+    button.addEventListener('mousedown', intercept, true);
+    button.addEventListener('click', intercept, true);
+  }
+
+  function wireForm(form, input, tool) {
+    if (!form || form.dataset.saiBound === '1') return;
+    form.dataset.saiBound = '1';
+
+    form.addEventListener(
+      'submit',
+      async (event) => {
+        if (!event.isTrusted) return;
+        const text = getInputText(input).trim();
+        if (!text || text.length < 4) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        const outcome = await handleSensitive(
+          text,
+          { tool: tool.toolName, url: location.href, source: 'form_submit' },
+          tool,
+          { sourceEvent: 'form_submit' },
+        );
+
+        if (outcome.action === 'block') return;
+        if (outcome.action === 'redact' || outcome.action === 'override') {
+          setInputText(input, outcome.text);
+          triggerSubmit(input, tool);
+        }
+      },
+      true,
+    );
+  }
+
+  function triggerSubmit(input, tool) {
+    // After a redact/override flow, push the cleaned text through the tool's
+    // own submit path. Prefer the send button; fall back to dispatching Enter.
+    // Our own listeners short-circuit on `isTrusted === false`, so the
+    // programmatic click/keydown sails past them.
+    const button = tool.submitSelector ? document.querySelector(tool.submitSelector) : null;
+    setTimeout(() => {
+      if (button) {
+        button.click();
+      } else {
+        input.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }),
+        );
+      }
+    }, 60);
   }
 
   function findInputs(tool) {
@@ -289,8 +397,22 @@
     return Array.from(nodes);
   }
 
+  function findSubmitButtons(tool) {
+    if (!tool.submitSelector) return [];
+    return Array.from(document.querySelectorAll(tool.submitSelector));
+  }
+
   function wireAll(tool) {
-    findInputs(tool).forEach((node) => wireInput(node, tool));
+    const inputs = findInputs(tool);
+    inputs.forEach((node) => wireInput(node, tool));
+
+    const primaryInput = inputs[inputs.length - 1] || inputs[0];
+    if (!primaryInput) return;
+
+    findSubmitButtons(tool).forEach((btn) => wireSubmit(btn, primaryInput, tool));
+
+    const form = primaryInput.closest && primaryInput.closest('form');
+    if (form) wireForm(form, primaryInput, tool);
   }
 
   function startObserver(tool) {
